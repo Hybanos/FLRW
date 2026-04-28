@@ -1,0 +1,87 @@
+import matplotlib.pyplot as plt
+from matplotlib.widgets import Button, Slider
+import math
+
+dt = 0.01
+
+G = 6.674e-11
+c = 299792458
+# H_0 = 2.26e-18
+H_0 = 0.07
+
+class Universe:
+    omega_m = 0.3
+    omega_r = 0
+    omega_L = 0.7
+    omega_k = 0
+
+    time_range = 20
+u = Universe
+
+def H(a):
+    return H_0 * math.sqrt(u.omega_m*a**-1 + u.omega_r*a**-4 + u.omega_L*a + u.omega_k*a**-2)
+
+tmp=[]
+def integrate(time):
+    a = 1
+    t = 0
+    v1 = [a]
+    t1 = [0]
+    for i in range(int(u.time_range) * 100):
+        da_dt = H(a)
+        a = a + da_dt * dt * time
+        t += dt * time
+
+        if a < 0: break
+        v1.append(a)
+        t1.append(t)
+
+    return t1, v1
+
+fig, ax = plt.subplots()
+fig.subplots_adjust(bottom=0.3)
+line1, = ax.plot(*integrate(1))
+line2, = ax.plot(*integrate(-1))
+
+sliders = [Slider(
+    ax=fig.add_axes([0.24, 0.15 - 0.03 * i, 0.65, 0.03]),
+    label=l,
+    valmin=mi,
+    valmax=ma,
+    valinit=init
+) for i, l, mi, ma, init in zip(list(range(5)),
+                        ["matter", "radiation", "dark energy", "curve", "time range"],
+                        [0, 0, 0, -1, 0],
+                        [20, 2, 2, 1, 1000],
+                        [u.omega_m, u.omega_r, u.omega_L, u.omega_k, u.time_range])]
+
+def update(val):
+    u.omega_m = sliders[0].val
+    u.omega_r = sliders[1].val
+    u.omega_L = sliders[2].val
+    u.omega_k = sliders[3].val
+    u.time_range = sliders[4].val
+
+    line1.set_data(integrate(1))
+    line2.set_data(integrate(-1))
+    ax.relim()
+    ax.autoscale_view()
+    fig.canvas.draw()
+
+for s in sliders:
+    s.on_changed(update)
+
+reset = fig.add_axes([0.0, 0.025, 0.1, 0.04])
+button = Button(reset, "Reset", hovercolor="0.975")
+def reset(event):
+    for s in sliders:
+        s.reset()
+button.on_clicked(reset)
+
+
+ax.set_title("Universe scale factor")
+ax.set_xlabel("time (Gyears)")
+ax.set_ylabel("a")
+ax.grid()
+# plt.savefig("haha.svg")
+plt.show()
