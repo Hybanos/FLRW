@@ -13,26 +13,33 @@ class Universe:
     omega_m = 0.3
     omega_r = 0
     omega_L = 0.7
+    # omega_k = 1 - (omega_m + omega_r + omega_L)
     omega_k = 0
 
     time_range = 20
 u = Universe
 
-def H(a):
-    return H_0 * math.sqrt(u.omega_m*a**-1 + u.omega_r*a**-4 + u.omega_L*a + u.omega_k*a**-2)
-
 tmp=[]
 def integrate(time):
     a = 1
     t = 0
+    sign = 1
     v1 = [a]
     t1 = [0]
     for i in range(int(u.time_range) * 100):
-        da_dt = H(a)
+        density = u.omega_m*a**-1 + u.omega_r*a**-2 + u.omega_L*a**2 + u.omega_k
+
+        if density < 0:
+            sign = -1
+
+        da_dt = sign * H_0 * math.sqrt(abs(density))
         a = a + da_dt * dt * time
         t += dt * time
 
-        if a < 0: break
+        if a < 0:
+            v1.append(0)
+            t1.append(t)
+            break
         v1.append(a)
         t1.append(t)
 
@@ -49,18 +56,18 @@ sliders = [Slider(
     valmin=mi,
     valmax=ma,
     valinit=init
-) for i, l, mi, ma, init in zip(list(range(5)),
-                        ["matter", "radiation", "dark energy", "curve", "time range"],
-                        [0, 0, 0, -1, 0],
-                        [20, 2, 2, 1, 1000],
-                        [u.omega_m, u.omega_r, u.omega_L, u.omega_k, u.time_range])]
+) for i, l, mi, ma, init in zip(list(range(4)),
+                        ["matter", "radiation", "dark energy", "time range"],
+                        [0, 0, 0,  0],
+                        [20, 2, 2, 1000],
+                        [u.omega_m, u.omega_r, u.omega_L, u.time_range])]
 
 def update(val):
     u.omega_m = sliders[0].val
     u.omega_r = sliders[1].val
     u.omega_L = sliders[2].val
-    u.omega_k = sliders[3].val
-    u.time_range = sliders[4].val
+    u.omega_k = 1 - (u.omega_m + u.omega_r + u.omega_L)
+    u.time_range = sliders[3].val
 
     line1.set_data(integrate(1))
     line2.set_data(integrate(-1))
@@ -77,7 +84,6 @@ def reset(event):
     for s in sliders:
         s.reset()
 button.on_clicked(reset)
-
 
 ax.set_title("Universe scale factor")
 ax.set_xlabel("time (Gyears)")
