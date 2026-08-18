@@ -45,49 +45,84 @@ def integrate(time):
 
     return t1, v1
 
-fig, ax = plt.subplots()
-fig.subplots_adjust(bottom=0.3)
-line1, = ax.plot(*integrate(1))
-line2, = ax.plot(*integrate(-1))
+def interactive():
+    fig, ax = plt.subplots()
+    fig.subplots_adjust(bottom=0.3)
+    line1, = ax.plot(*integrate(1), color="C0")
+    line2, = ax.plot(*integrate(-1), color="C1")
 
-sliders = [Slider(
-    ax=fig.add_axes([0.24, 0.15 - 0.03 * i, 0.65, 0.03]),
-    label=l,
-    valmin=mi,
-    valmax=ma,
-    valinit=init
-) for i, l, mi, ma, init in zip(list(range(4)),
-                        ["matter", "radiation", "dark energy", "time range"],
-                        [0, 0, 0,  0],
-                        [20, 2, 2, 1000],
-                        [u.omega_m, u.omega_r, u.omega_L, u.time_range])]
+    sliders = [Slider(
+        ax=fig.add_axes([0.24, 0.15 - 0.03 * i, 0.65, 0.03]),
+        label=l,
+        valmin=mi,
+        valmax=ma,
+        valinit=init
+    ) for i, l, mi, ma, init in zip(list(range(4)),
+                            ["matter", "radiation", "dark energy", "time range"],
+                            [0, 0, 0,  0],
+                            [20, 2, 2, 1000],
+                            [u.omega_m, u.omega_r, u.omega_L, u.time_range])]
 
-def update(val):
-    u.omega_m = sliders[0].val
-    u.omega_r = sliders[1].val
-    u.omega_L = sliders[2].val
-    u.omega_k = 1 - (u.omega_m + u.omega_r + u.omega_L)
-    u.time_range = sliders[3].val
+    def update(val):
+        u.omega_m = sliders[0].val
+        u.omega_r = sliders[1].val
+        u.omega_L = sliders[2].val
+        u.omega_k = 1 - (u.omega_m + u.omega_r + u.omega_L)
+        u.time_range = sliders[3].val
 
-    line1.set_data(integrate(1))
-    line2.set_data(integrate(-1))
-    ax.relim()
-    ax.autoscale_view()
-    fig.canvas.draw()
+        line1.set_data(integrate(1))
+        line2.set_data(integrate(-1))
+        ax.relim()
+        ax.autoscale_view()
+        fig.canvas.draw()
 
-for s in sliders:
-    s.on_changed(update)
-
-reset = fig.add_axes([0.0, 0.025, 0.1, 0.04])
-button = Button(reset, "Reset", hovercolor="0.975")
-def reset(event):
     for s in sliders:
-        s.reset()
-button.on_clicked(reset)
+        s.on_changed(update)
 
-ax.set_title("Universe scale factor")
-ax.set_xlabel("time (Gyears)")
-ax.set_ylabel("a")
-ax.grid()
-# plt.savefig("haha.svg")
-plt.show()
+    reset = fig.add_axes([0.0, 0.025, 0.1, 0.04])
+    button = Button(reset, "Reset", hovercolor="0.975")
+    def reset(event):
+        for s in sliders:
+            s.reset()
+    button.on_clicked(reset)
+
+    ax.set_title("Universe scale factor")
+    ax.set_xlabel("time (Gyears)")
+    ax.set_ylabel("universe relative size")
+    ax.grid()
+    # plt.savefig("haha.svg")
+    plt.show()
+
+def compact():
+    u.time_range = 25
+
+    plt.plot(*integrate(1), color="C0", label="$\\Omega_m=0.3 \\quad \\Omega_\\Lambda=0.7$")
+    plt.plot(*integrate(-1), color="C0")
+    u.omega_m = 0.3
+    u.omega_L = 0.0
+    u.omega_k = 1 - (u.omega_m + u.omega_r + u.omega_L)
+    plt.plot(*integrate(1), color="C1", label="$\\Omega_m=0.3 \\quad \\Omega_\\Lambda=0$")
+    plt.plot(*integrate(-1), color="C1")
+    u.omega_m = 1
+    u.omega_L = 0.0
+    u.omega_k = 1 - (u.omega_m + u.omega_r + u.omega_L)
+    plt.plot(*integrate(1), color="C2", label="$\\Omega_m=1 \\quad \\Omega_\\Lambda=0$")
+    plt.plot(*integrate(-1), color="C2")
+    u.omega_m = 5
+    u.omega_L = 0.0
+    u.omega_k = 1 - (u.omega_m + u.omega_r + u.omega_L)
+    plt.plot(*integrate(1), color="C3", label="$\\Omega_m=5 \\quad \\Omega_\\Lambda=0$")
+    plt.plot(*integrate(-1), color="C3")
+
+    plt.legend()
+    plt.title("FLRW scenario comparison")
+    plt.xlabel("time (Gyears)")
+    plt.ylabel("Universe scale factor")
+    plt.grid()
+
+    # plt.savefig("compact.svg")
+    plt.show()
+
+if __name__ == "__main__":
+    # interactive()
+    compact()
